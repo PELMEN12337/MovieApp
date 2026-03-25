@@ -8,10 +8,27 @@ import java.io.IOException
 class MovieRepositoryImpl : MovieRepository {
     private val apiService = NetworkModule.apiService
 
-    override suspend fun getMovies(page: Int): List<MovieDto> {
+    override suspend fun getMovies(
+        page: Int,
+        genre: String?,
+        minRating: Double?,
+        searchQuery: String?
+    ): List<MovieDto> {
         return try {
-            val response = apiService.getMovies(page = page, limit = 50)
-            response.docs
+            val movies = if (!searchQuery.isNullOrBlank()) {
+                val response = apiService.searchMovies(page = page, limit = 20, query = searchQuery)
+                response.docs
+            } else {
+                val ratingRange = if (minRating != null && minRating > 0) "${minRating.toInt()}-10" else null
+                val response = apiService.getMovies(
+                    page = page, limit = 20,
+                    genre = genre?.takeIf { it.isNotBlank() },
+                    ratingRange = ratingRange
+                )
+                response.docs
+            }
+            // Фильтруем фильмы без названия
+            movies.filter { !it.title.isNullOrBlank() }
         } catch (e: IOException) {
             throw IOException("Network error: ${e.message}")
         } catch (e: Exception) {

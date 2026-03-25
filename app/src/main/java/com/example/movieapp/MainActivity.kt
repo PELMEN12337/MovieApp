@@ -17,6 +17,7 @@ import com.example.movieapp.presentation.screens.FavoritesScreen
 import com.example.movieapp.presentation.screens.MovieDetailScreen
 import com.example.movieapp.presentation.screens.MovieListScreen
 import com.example.movieapp.presentation.screens.ProfileScreen
+import com.example.movieapp.presentation.screens.FilterScreen
 import com.example.movieapp.ui.theme.MovieAppTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -68,6 +69,9 @@ fun MovieApp() {
             composable(Screen.MovieDetail.route) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId")?.toIntOrNull() ?: 0
                 MovieDetailScreen(navController, movieId)
+            }
+            composable(Screen.Filter.route) {
+                FilterScreen(navController)
             }
         }
     }

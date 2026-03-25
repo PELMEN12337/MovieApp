@@ -7,4 +7,5 @@ sealed class Screen(val route: String) {
     object MovieDetail : Screen("movie_detail/{movieId}") {
         fun passId(movieId: Int): String = "movie_detail/$movieId"
     }
+    object Filter : Screen("filter")
 }

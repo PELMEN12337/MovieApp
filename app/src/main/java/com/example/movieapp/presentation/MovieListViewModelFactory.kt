@@ -1,0 +1,20 @@
+package com.example.movieapp.presentation
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.example.movieapp.data.local.SettingsDataStore
+import com.example.movieapp.data.repository.MovieRepositoryImpl
+
+class MovieListViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(MovieListViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return MovieListViewModel(
+                repository = MovieRepositoryImpl(),
+                dataStore = SettingsDataStore(context)
+            ) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
