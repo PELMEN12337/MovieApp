@@ -1,13 +1,14 @@
 package com.example.movieapp.presentation.screens
 
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
@@ -15,7 +16,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.movieapp.data.remote.response.MovieDto
 import com.example.movieapp.presentation.MovieDetailViewModel
+import com.example.movieapp.presentation.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,8 +27,7 @@ fun MovieDetailScreen(
     movieId: Int,
     viewModel: MovieDetailViewModel = viewModel(factory = MovieDetailViewModel.factory(movieId))
 ) {
-    val movie by viewModel.movie.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val state by viewModel.movieState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -44,19 +46,33 @@ fun MovieDetailScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (movie != null) {
-                MovieDetailContent(movie!!)
-            } else {
-                Text("Фильм не найден", modifier = Modifier.align(Alignment.Center))
+            when (state) {
+                is UiState.Loading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+                is UiState.Success -> {
+                    val movie = (state as UiState.Success<MovieDto>).data
+                    MovieDetailContent(movie)
+                }
+                is UiState.Error -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        Text(text = (state as UiState.Error).message, color = MaterialTheme.colorScheme.error)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(onClick = { viewModel.loadMovie() }) {
+                            Text("Повторить")
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
+fun MovieDetailContent(movie: MovieDto) {
     ConstraintLayout(
         modifier = Modifier
             .fillMaxSize()
@@ -65,21 +81,19 @@ fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
         val (poster, title, year, rating, genres, description) = createRefs()
 
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(movie.posterUrl.ifEmpty { "https://via.placeholder.com/200x300?text=No+Poster" })
-                .crossfade(true)
-                .build(),
+            model = movie.poster?.url ?: movie.poster?.previewUrl,
             contentDescription = "Постер фильма",
             modifier = Modifier
                 .size(150.dp, 200.dp)
                 .constrainAs(poster) {
                     top.linkTo(parent.top)
                     start.linkTo(parent.start)
-                }
+                },
+            error = painterResource(id = android.R.drawable.ic_menu_gallery)
         )
 
         Text(
-            text = movie.title,
+            text = movie.title ?: "Без названия",
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.constrainAs(title) {
                 top.linkTo(poster.top)
@@ -90,7 +104,7 @@ fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
         )
 
         Text(
-            text = "Год: ${movie.year}",
+            text = "Год: ${movie.year?.toString() ?: "не указан"}",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.constrainAs(year) {
                 top.linkTo(title.bottom, margin = 8.dp)
@@ -98,8 +112,9 @@ fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
             }
         )
 
+        val ratingValue = movie.rating?.kp ?: movie.rating?.imdb ?: 0.0
         Text(
-            text = "Рейтинг: ${movie.rating}",
+            text = "Рейтинг: $ratingValue",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.constrainAs(rating) {
                 top.linkTo(year.bottom, margin = 4.dp)
@@ -107,8 +122,9 @@ fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
             }
         )
 
+        val genresText = movie.genres?.joinToString(", ") { genre -> genre.name } ?: "Не указаны"
         Text(
-            text = "Жанры: ${movie.genres.joinToString(", ")}",
+            text = "Жанры: $genresText",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.constrainAs(genres) {
                 top.linkTo(rating.bottom, margin = 8.dp)
@@ -117,7 +133,7 @@ fun MovieDetailContent(movie: com.example.movieapp.data.Movie) {
         )
 
         Text(
-            text = movie.description,
+            text = movie.description ?: "Описание отсутствует",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.constrainAs(description) {
                 top.linkTo(genres.bottom, margin = 16.dp)

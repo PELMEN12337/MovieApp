@@ -3,32 +3,32 @@ package com.example.movieapp.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.movieapp.data.Movie
-import com.example.movieapp.data.MovieRepository
+import com.example.movieapp.data.repository.MovieRepositoryImpl
+import com.example.movieapp.data.remote.response.MovieDto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.example.movieapp.presentation.UiState
 
-class MovieDetailViewModel(
-    private val movieId: Int,
-    private val repository: MovieRepository = MovieRepository()
-) : ViewModel() {
+class MovieDetailViewModel(private val movieId: Int) : ViewModel() {
+    private val repository = MovieRepositoryImpl()
 
-    private val _movie = MutableStateFlow<Movie?>(null)
-    val movie: StateFlow<Movie?> = _movie
-
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading
+    private val _movieState = MutableStateFlow<UiState<MovieDto>>(UiState.Loading)
+    val movieState: StateFlow<UiState<MovieDto>> = _movieState
 
     init {
         loadMovie()
     }
 
-    private fun loadMovie() {
+    fun loadMovie() {
         viewModelScope.launch {
-            _isLoading.value = true
-            _movie.value = repository.getMovieById(movieId)
-            _isLoading.value = false
+            _movieState.value = UiState.Loading
+            try {
+                val movie = repository.getMovieById(movieId)
+                _movieState.value = UiState.Success(movie)
+            } catch (e: Exception) {
+                _movieState.value = UiState.Error(e.message ?: "Ошибка загрузки")
+            }
         }
     }
 
