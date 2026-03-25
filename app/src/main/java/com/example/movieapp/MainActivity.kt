@@ -4,28 +4,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.example.movieapp.presentation.Screen
-import com.example.movieapp.presentation.screens.FavoritesScreen
-import com.example.movieapp.presentation.screens.MovieDetailScreen
-import com.example.movieapp.presentation.screens.MovieListScreen
-import com.example.movieapp.presentation.screens.ProfileScreen
-import com.example.movieapp.presentation.screens.FilterScreen
-import com.example.movieapp.ui.theme.MovieAppTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
-
+import com.example.movieapp.presentation.Screen
+import com.example.movieapp.presentation.screens.FavoritesScreen
+import com.example.movieapp.presentation.screens.FilterScreen
+import com.example.movieapp.presentation.screens.MovieDetailScreen
+import com.example.movieapp.presentation.screens.MovieListScreen
+import com.example.movieapp.presentation.screens.ProfileScreen
+import com.example.movieapp.ui.theme.MovieAppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,17 +59,17 @@ fun MovieApp() {
                 MovieListScreen(navController)
             }
             composable(Screen.Favorites.route) {
-                FavoritesScreen()
+                FavoritesScreen(navController)
             }
             composable(Screen.Profile.route) {
                 ProfileScreen()
             }
+            composable(Screen.Filter.route) {
+                FilterScreen(navController)
+            }
             composable(Screen.MovieDetail.route) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId")?.toIntOrNull() ?: 0
                 MovieDetailScreen(navController, movieId)
-            }
-            composable(Screen.Filter.route) {
-                FilterScreen(navController)
             }
         }
     }
@@ -89,13 +87,13 @@ fun BottomNavigationBar(items: List<BottomNavItem>, navController: NavController
                 label = { Text(item.title) },
                 selected = currentRoute == item.route,
                 onClick = {
-                    navController.navigate(item.route, navOptions {
+                    navController.navigate(item.route) {
                         popUpTo(navController.graph.startDestinationId) {
                             saveState = true
                         }
                         launchSingleTop = true
                         restoreState = true
-                    })
+                    }
                 }
             )
         }

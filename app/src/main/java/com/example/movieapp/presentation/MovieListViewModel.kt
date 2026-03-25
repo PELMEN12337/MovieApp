@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.movieapp.data.local.SettingsDataStore
 import com.example.movieapp.data.remote.response.MovieDto
+import com.example.movieapp.data.repository.FavoriteRepository
 import com.example.movieapp.domain.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,11 +12,15 @@ import kotlinx.coroutines.launch
 
 class MovieListViewModel(
     private val repository: MovieRepository,
+    private val favoriteRepository: FavoriteRepository,
     private val dataStore: SettingsDataStore
 ) : ViewModel() {
 
     private val _moviesState = MutableStateFlow<UiState<List<MovieDto>>>(UiState.Loading)
     val moviesState: StateFlow<UiState<List<MovieDto>>> = _moviesState
+
+    private val _favoriteIds = MutableStateFlow(emptySet<Int>())
+    val favoriteIds: StateFlow<Set<Int>> = _favoriteIds
 
     private var currentPage = 1
     private var isLoadingMore = false
@@ -25,31 +30,35 @@ class MovieListViewModel(
     private var currentSearchQuery: String? = null
 
     init {
+        // Подписка на изменения фильтров
         viewModelScope.launch {
             dataStore.genreFlow.collect { genre ->
-                println("🎬 MovieListViewModel получил жанр: $genre")
                 currentGenre = genre
                 refreshMovies()
             }
         }
         viewModelScope.launch {
             dataStore.minRatingFlow.collect { minRating ->
-                println("🎬 MovieListViewModel получил рейтинг: $minRating")
                 currentMinRating = minRating
                 refreshMovies()
             }
         }
         viewModelScope.launch {
             dataStore.searchQueryFlow.collect { searchQuery ->
-                println("🎬 MovieListViewModel получил поисковый запрос: $searchQuery")
                 currentSearchQuery = searchQuery
                 refreshMovies()
+            }
+        }
+
+        // Первоначальная загрузка избранного
+        viewModelScope.launch {
+            favoriteRepository.getAllFavorites().collect { favorites ->
+                _favoriteIds.value = favorites.map { it.id }.toSet()
             }
         }
     }
 
     private fun refreshMovies() {
-        println("🔄 refreshMovies() вызван. Фильтры: жанр=$currentGenre, рейтинг=$currentMinRating, поиск=$currentSearchQuery")
         currentPage = 1
         hasMore = true
         loadMovies(reset = true)
@@ -60,12 +69,10 @@ class MovieListViewModel(
             currentPage = 1
             hasMore = true
             _moviesState.value = UiState.Loading
-            println("📡 Загрузка начата сбросом")
         }
         if (!hasMore || isLoadingMore) return
 
         isLoadingMore = true
-        println("📡 Загрузка страницы $currentPage с фильтрами: жанр=$currentGenre, рейтинг=$currentMinRating, поиск=$currentSearchQuery")
         viewModelScope.launch {
             try {
                 val newMovies = repository.getMovies(
@@ -74,7 +81,6 @@ class MovieListViewModel(
                     minRating = currentMinRating,
                     searchQuery = currentSearchQuery
                 )
-                println("✅ Получено фильмов: ${newMovies.size}")
                 if (newMovies.isEmpty()) {
                     hasMore = false
                 } else {
@@ -87,10 +93,30 @@ class MovieListViewModel(
                     currentPage++
                 }
             } catch (e: Exception) {
-                println("❌ Ошибка загрузки: ${e.message}")
                 _moviesState.value = UiState.Error(e.message ?: "Ошибка загрузки")
             } finally {
                 isLoadingMore = false
+            }
+        }
+    }
+
+    fun toggleFavorite(movie: MovieDto) {
+        // 1. Мгновенно обновляем локальное состояние (иконка меняется сразу)
+        val currentSet = _favoriteIds.value.toMutableSet()
+        val isCurrentlyFavorite = currentSet.contains(movie.id)
+        if (isCurrentlyFavorite) {
+            currentSet.remove(movie.id)
+        } else {
+            currentSet.add(movie.id)
+        }
+        _favoriteIds.value = currentSet
+
+        // 2. Асинхронно сохраняем в базу
+        viewModelScope.launch {
+            if (isCurrentlyFavorite) {
+                favoriteRepository.removeFromFavorites(movie.id)
+            } else {
+                favoriteRepository.addToFavorites(movie)
             }
         }
     }

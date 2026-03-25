@@ -3,7 +3,9 @@ package com.example.movieapp.presentation
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.movieapp.data.local.AppDatabase
 import com.example.movieapp.data.local.SettingsDataStore
+import com.example.movieapp.data.repository.FavoriteRepository
 import com.example.movieapp.data.repository.MovieRepositoryImpl
 
 class MovieListViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
@@ -12,6 +14,7 @@ class MovieListViewModelFactory(private val context: Context) : ViewModelProvide
             @Suppress("UNCHECKED_CAST")
             return MovieListViewModel(
                 repository = MovieRepositoryImpl(),
+                favoriteRepository = FavoriteRepository(AppDatabase.getInstance(context)),
                 dataStore = SettingsDataStore(context)
             ) as T
         }

@@ -1,12 +1,15 @@
 package com.example.movieapp.presentation.screens
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,10 +36,10 @@ fun MovieListScreen(
     )
 ) {
     val state by viewModel.moviesState.collectAsState()
+    val favoriteIds by viewModel.favoriteIds.collectAsState()   // ← это обновляется мгновенно
     val listState = rememberLazyListState()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
 
-    // Автоматическое обновление списка при возврате на экран "Фильмы"
     LaunchedEffect(currentBackStackEntry) {
         if (currentBackStackEntry?.destination?.route == Screen.Movies.route) {
             viewModel.loadMovies(reset = true)
@@ -73,12 +76,15 @@ fun MovieListScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(movies) { movie ->
-                            MovieItem(movie = movie) {
-                                navController.navigate(Screen.MovieDetail.passId(movie.id))
-                            }
+                            MovieItem(
+                                movie = movie,
+                                onClick = { navController.navigate(Screen.MovieDetail.passId(movie.id)) },
+                                isFavorite = favoriteIds.contains(movie.id),   // ← вычисляется заново при изменении favoriteIds
+                                onFavoriteClick = { viewModel.toggleFavorite(movie) }
+                            )
                         }
 
-                        // Пагинация: подгрузка следующей страницы при достижении конца
+                        // Пагинация
                         if (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == movies.size - 1) {
                             item {
                                 Box(
@@ -112,7 +118,12 @@ fun MovieListScreen(
 }
 
 @Composable
-fun MovieItem(movie: MovieDto, onClick: () -> Unit) {
+fun MovieItem(
+    movie: MovieDto,
+    onClick: () -> Unit,
+    isFavorite: Boolean,
+    onFavoriteClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -120,6 +131,7 @@ fun MovieItem(movie: MovieDto, onClick: () -> Unit) {
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -127,6 +139,13 @@ fun MovieItem(movie: MovieDto, onClick: () -> Unit) {
                 Text(text = movie.year?.toString() ?: "Год не указан", style = MaterialTheme.typography.bodyMedium)
                 val rating = movie.rating?.kp ?: movie.rating?.imdb ?: 0.0
                 Text(text = "Рейтинг: $rating", style = MaterialTheme.typography.bodySmall)
+            }
+            IconButton(onClick = onFavoriteClick) {
+                Icon(
+                    if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.Favorite,
+                    contentDescription = if (isFavorite) "Удалить из избранного" else "Добавить в избранное",
+                    tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
+                )
             }
             AsyncImage(
                 model = movie.poster?.previewUrl ?: movie.poster?.url,

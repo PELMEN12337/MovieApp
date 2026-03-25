@@ -3,10 +3,13 @@ package com.example.movieapp.presentation.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -16,6 +19,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.movieapp.data.local.AppDatabase
+import com.example.movieapp.data.repository.FavoriteRepository
 import com.example.movieapp.data.remote.response.MovieDto
 import com.example.movieapp.presentation.MovieDetailViewModel
 import com.example.movieapp.presentation.UiState
@@ -25,9 +30,15 @@ import com.example.movieapp.presentation.UiState
 fun MovieDetailScreen(
     navController: NavController,
     movieId: Int,
-    viewModel: MovieDetailViewModel = viewModel(factory = MovieDetailViewModel.factory(movieId))
+    viewModel: MovieDetailViewModel = viewModel(
+        factory = MovieDetailViewModel.factory(
+            movieId,
+            FavoriteRepository(AppDatabase.getInstance(LocalContext.current))
+        )
+    )
 ) {
     val state by viewModel.movieState.collectAsState()
+    val isFavorite by viewModel.isFavorite.collectAsState()
 
     Scaffold(
         topBar = {
@@ -36,6 +47,15 @@ fun MovieDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { viewModel.toggleFavorite() }) {
+                        Icon(
+                            if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.Favorite,
+                            contentDescription = if (isFavorite) "Удалить из избранного" else "Добавить в избранное",
+                            tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             )
@@ -129,6 +149,8 @@ fun MovieDetailContent(movie: MovieDto) {
             modifier = Modifier.constrainAs(genres) {
                 top.linkTo(rating.bottom, margin = 8.dp)
                 start.linkTo(rating.start)
+                end.linkTo(parent.end)
+                width = Dimension.fillToConstraints
             }
         )
 
