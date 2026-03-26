@@ -17,9 +17,7 @@ import com.example.movieapp.presentation.FilterViewModelFactory
 @Composable
 fun FilterScreen(
     navController: NavController,
-    viewModel: FilterViewModel = viewModel(
-        factory = FilterViewModelFactory(LocalContext.current)
-    )
+    viewModel: FilterViewModel
 ) {
     val genre by viewModel.genre.collectAsState()
     val minRating by viewModel.minRating.collectAsState()

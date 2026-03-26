@@ -13,7 +13,8 @@ import kotlinx.coroutines.launch
 class MovieListViewModel(
     private val repository: MovieRepository,
     private val favoriteRepository: FavoriteRepository,
-    private val dataStore: SettingsDataStore
+    private val dataStore: SettingsDataStore,
+    val badgeStateCache: BadgeStateCache   // доступен для UI
 ) : ViewModel() {
 
     private val _moviesState = MutableStateFlow<UiState<List<MovieDto>>>(UiState.Loading)
@@ -35,27 +36,37 @@ class MovieListViewModel(
             dataStore.genreFlow.collect { genre ->
                 currentGenre = genre
                 refreshMovies()
+                updateBadge()
             }
         }
         viewModelScope.launch {
             dataStore.minRatingFlow.collect { minRating ->
                 currentMinRating = minRating
                 refreshMovies()
+                updateBadge()
             }
         }
         viewModelScope.launch {
             dataStore.searchQueryFlow.collect { searchQuery ->
                 currentSearchQuery = searchQuery
                 refreshMovies()
+                updateBadge()
             }
         }
 
-        // Первоначальная загрузка избранного
+        // Подписка на избранное
         viewModelScope.launch {
             favoriteRepository.getAllFavorites().collect { favorites ->
                 _favoriteIds.value = favorites.map { it.id }.toSet()
             }
         }
+    }
+
+    private fun updateBadge() {
+        val hasFilters = !currentGenre.isNullOrBlank() ||
+                (currentMinRating != null && currentMinRating!! > 0) ||
+                !currentSearchQuery.isNullOrBlank()
+        badgeStateCache.setBadge(hasFilters)
     }
 
     private fun refreshMovies() {
@@ -101,7 +112,7 @@ class MovieListViewModel(
     }
 
     fun toggleFavorite(movie: MovieDto) {
-        // 1. Мгновенно обновляем локальное состояние (иконка меняется сразу)
+        // Мгновенное обновление UI
         val currentSet = _favoriteIds.value.toMutableSet()
         val isCurrentlyFavorite = currentSet.contains(movie.id)
         if (isCurrentlyFavorite) {
@@ -111,7 +122,7 @@ class MovieListViewModel(
         }
         _favoriteIds.value = currentSet
 
-        // 2. Асинхронно сохраняем в базу
+        // Сохранение в базу
         viewModelScope.launch {
             if (isCurrentlyFavorite) {
                 favoriteRepository.removeFromFavorites(movie.id)

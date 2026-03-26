@@ -1,6 +1,5 @@
 package com.example.movieapp.presentation.screens
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,16 +13,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
 import com.example.movieapp.data.remote.response.MovieDto
 import com.example.movieapp.presentation.MovieListViewModel
-import com.example.movieapp.presentation.MovieListViewModelFactory
 import com.example.movieapp.presentation.Screen
 import com.example.movieapp.presentation.UiState
 
@@ -31,14 +28,13 @@ import com.example.movieapp.presentation.UiState
 @Composable
 fun MovieListScreen(
     navController: NavController,
-    viewModel: MovieListViewModel = viewModel(
-        factory = MovieListViewModelFactory(LocalContext.current)
-    )
+    viewModel: MovieListViewModel   // ← передаём готовый экземпляр
 ) {
     val state by viewModel.moviesState.collectAsState()
-    val favoriteIds by viewModel.favoriteIds.collectAsState()   // ← это обновляется мгновенно
+    val favoriteIds by viewModel.favoriteIds.collectAsState()
     val listState = rememberLazyListState()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val showBadge by viewModel.badgeStateCache.showBadge.collectAsState()
 
     LaunchedEffect(currentBackStackEntry) {
         if (currentBackStackEntry?.destination?.route == Screen.Movies.route) {
@@ -51,8 +47,10 @@ fun MovieListScreen(
             TopAppBar(
                 title = { Text("Фильмы") },
                 actions = {
-                    IconButton(onClick = { navController.navigate(Screen.Filter.route) }) {
-                        Icon(Icons.Default.FilterAlt, contentDescription = "Фильтр")
+                    BadgedBox(badge = { if (showBadge) Badge { Text("") } }) {
+                        IconButton(onClick = { navController.navigate(Screen.Filter.route) }) {
+                            Icon(Icons.Default.FilterAlt, contentDescription = "Фильтр")
+                        }
                     }
                 }
             )
@@ -79,12 +77,11 @@ fun MovieListScreen(
                             MovieItem(
                                 movie = movie,
                                 onClick = { navController.navigate(Screen.MovieDetail.passId(movie.id)) },
-                                isFavorite = favoriteIds.contains(movie.id),   // ← вычисляется заново при изменении favoriteIds
+                                isFavorite = favoriteIds.contains(movie.id),
                                 onFavoriteClick = { viewModel.toggleFavorite(movie) }
                             )
                         }
 
-                        // Пагинация
                         if (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index == movies.size - 1) {
                             item {
                                 Box(

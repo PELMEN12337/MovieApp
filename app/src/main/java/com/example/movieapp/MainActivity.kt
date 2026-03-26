@@ -11,33 +11,32 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
-import com.example.movieapp.presentation.Screen
-import com.example.movieapp.presentation.screens.FavoritesScreen
-import com.example.movieapp.presentation.screens.FilterScreen
-import com.example.movieapp.presentation.screens.MovieDetailScreen
-import com.example.movieapp.presentation.screens.MovieListScreen
-import com.example.movieapp.presentation.screens.ProfileScreen
+import com.example.movieapp.presentation.*
+import com.example.movieapp.presentation.screens.*
 import com.example.movieapp.ui.theme.MovieAppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val badgeStateCache = BadgeStateCache()
         setContent {
             MovieAppTheme {
-                MovieApp()
+                MovieApp(badgeStateCache)
             }
         }
     }
 }
 
 @Composable
-fun MovieApp() {
+fun MovieApp(badgeStateCache: BadgeStateCache) {
     val navController = rememberNavController()
     val items = listOf(
         BottomNavItem(Screen.Movies.route, "Фильмы", Icons.Default.Movie),
@@ -56,7 +55,11 @@ fun MovieApp() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Movies.route) {
-                MovieListScreen(navController)
+                // Явно указываем тип ViewModel
+                val movieListViewModel: MovieListViewModel = viewModel(
+                    factory = MovieListViewModelFactory(LocalContext.current, badgeStateCache)
+                )
+                MovieListScreen(navController, movieListViewModel)
             }
             composable(Screen.Favorites.route) {
                 FavoritesScreen(navController)
@@ -65,7 +68,11 @@ fun MovieApp() {
                 ProfileScreen()
             }
             composable(Screen.Filter.route) {
-                FilterScreen(navController)
+                // Явно указываем тип ViewModel
+                val filterViewModel: FilterViewModel = viewModel(
+                    factory = FilterViewModelFactory(LocalContext.current, badgeStateCache)
+                )
+                FilterScreen(navController, filterViewModel)
             }
             composable(Screen.MovieDetail.route) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId")?.toIntOrNull() ?: 0

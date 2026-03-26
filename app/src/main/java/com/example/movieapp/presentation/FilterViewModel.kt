@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class FilterViewModel(
-    private val dataStore: SettingsDataStore
+    private val dataStore: SettingsDataStore,
+    private val badgeStateCache: BadgeStateCache
 ) : ViewModel() {
 
     private val _genre = MutableStateFlow("")
@@ -52,23 +53,23 @@ class FilterViewModel(
     }
 
     fun applyFilters() {
-        println("🔍 Применение фильтров: жанр=${_genre.value}, рейтинг=${_minRating.value}, поиск=${_searchQuery.value}")
         viewModelScope.launch {
             dataStore.saveFilters(
                 genre = _genre.value.takeIf { it.isNotBlank() },
                 minRating = _minRating.value.takeIf { it > 0 },
                 searchQuery = _searchQuery.value.takeIf { it.isNotBlank() }
             )
+            // Бейдж обновится автоматически через подписку в MovieListViewModel
         }
     }
 
     fun resetFilters() {
-        println("🔄 Сброс фильтров")
         viewModelScope.launch {
             dataStore.clearFilters()
             _genre.value = ""
             _minRating.value = 0.0
             _searchQuery.value = ""
+            // Бейдж обновится автоматически
         }
     }
 }

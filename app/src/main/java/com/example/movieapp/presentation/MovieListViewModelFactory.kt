@@ -8,14 +8,18 @@ import com.example.movieapp.data.local.SettingsDataStore
 import com.example.movieapp.data.repository.FavoriteRepository
 import com.example.movieapp.data.repository.MovieRepositoryImpl
 
-class MovieListViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
+class MovieListViewModelFactory(
+    private val context: Context,
+    private val badgeStateCache: BadgeStateCache
+) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MovieListViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return MovieListViewModel(
                 repository = MovieRepositoryImpl(),
                 favoriteRepository = FavoriteRepository(AppDatabase.getInstance(context)),
-                dataStore = SettingsDataStore(context)
+                dataStore = SettingsDataStore(context),
+                badgeStateCache = badgeStateCache
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
