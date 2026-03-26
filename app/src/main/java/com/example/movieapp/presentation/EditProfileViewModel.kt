@@ -1,5 +1,6 @@
 package com.example.movieapp.presentation
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.movieapp.data.repository.ProfileRepository
@@ -23,6 +24,9 @@ class EditProfileViewModel(private val repository: ProfileRepository) : ViewMode
     private val _avatarUri = MutableStateFlow<String?>(null)
     val avatarUri: StateFlow<String?> = _avatarUri.asStateFlow()
 
+    private val _reminderTime = MutableStateFlow("")
+    val reminderTime: StateFlow<String> = _reminderTime.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.profileFlow.collect { profile ->
@@ -30,6 +34,7 @@ class EditProfileViewModel(private val repository: ProfileRepository) : ViewMode
                 _position.value = profile.position
                 _resumeUrl.value = profile.resumeUrl
                 _avatarUri.value = profile.avatarPath.ifEmpty { null }
+                _reminderTime.value = profile.reminderTime
             }
         }
     }
@@ -46,7 +51,11 @@ class EditProfileViewModel(private val repository: ProfileRepository) : ViewMode
         _resumeUrl.value = value
     }
 
-    suspend fun saveAvatarFromUri(uri: android.net.Uri): String {
+    fun updateReminderTime(value: String) {
+        _reminderTime.value = value
+    }
+
+    suspend fun saveAvatarFromUri(uri: Uri): String {
         val newPath = repository.saveAvatarFromUri(uri)
         _avatarUri.value = newPath
         return newPath
@@ -57,7 +66,8 @@ class EditProfileViewModel(private val repository: ProfileRepository) : ViewMode
             fullName = _fullName.value,
             avatarPath = _avatarUri.value ?: "",
             resumeUrl = _resumeUrl.value,
-            position = _position.value
+            position = _position.value,
+            reminderTime = _reminderTime.value
         )
         repository.saveProfile(profile)
     }

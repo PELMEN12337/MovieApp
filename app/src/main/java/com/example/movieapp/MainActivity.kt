@@ -55,7 +55,6 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Movies.route) {
-                // Явно указываем тип ViewModel
                 val movieListViewModel: MovieListViewModel = viewModel(
                     factory = MovieListViewModelFactory(LocalContext.current, badgeStateCache)
                 )
@@ -64,8 +63,13 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
             composable(Screen.Favorites.route) {
                 FavoritesScreen(navController)
             }
+            composable(Screen.Profile.route) {
+                ProfileScreen(navController)
+            }
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(navController)
+            }
             composable(Screen.Filter.route) {
-                // Явно указываем тип ViewModel
                 val filterViewModel: FilterViewModel = viewModel(
                     factory = FilterViewModelFactory(LocalContext.current, badgeStateCache)
                 )
@@ -74,12 +78,6 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
             composable(Screen.MovieDetail.route) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId")?.toIntOrNull() ?: 0
                 MovieDetailScreen(navController, movieId)
-            }
-            composable(Screen.Profile.route) {
-                ProfileScreen(navController)
-            }
-            composable(Screen.EditProfile.route) {
-                EditProfileScreen(navController)
             }
         }
     }

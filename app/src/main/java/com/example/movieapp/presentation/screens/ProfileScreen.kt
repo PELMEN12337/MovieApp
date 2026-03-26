@@ -1,6 +1,5 @@
 package com.example.movieapp.presentation.screens
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -59,7 +58,6 @@ fun ProfileScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Аватарка
             val avatarPainter = rememberAsyncImagePainter(
                 model = if (profile.avatarPath.isNotEmpty()) {
                     File(profile.avatarPath)
@@ -79,22 +77,28 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ФИО
             Text(
                 text = profile.fullName.ifEmpty { "Имя не указано" },
                 style = MaterialTheme.typography.headlineSmall
             )
 
-            // Должность
             Text(
                 text = profile.position.ifEmpty { "Должность не указана" },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (profile.reminderTime.isNotEmpty()) {
+                Text(
+                    text = "Напоминание: ${profile.reminderTime}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Кнопка для резюме (если URL не пуст)
             if (profile.resumeUrl.isNotEmpty()) {
                 Button(
                     onClick = {
@@ -108,7 +112,7 @@ fun ProfileScreen(
                 }
             } else {
                 OutlinedButton(
-                    onClick = { /* можно показать сообщение, что резюме не добавлено */ },
+                    onClick = { /* можно показать сообщение */ },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = false
                 ) {
@@ -119,9 +123,6 @@ fun ProfileScreen(
     }
 }
 
-/**
- * Скачивает файл по URL и открывает его в системном просмотрщике.
- */
 private suspend fun downloadAndOpenResume(context: Context, url: String) {
     try {
         val fileName = "resume_${System.currentTimeMillis()}.pdf"
@@ -144,6 +145,6 @@ private suspend fun downloadAndOpenResume(context: Context, url: String) {
         }
         context.startActivity(Intent.createChooser(intent, "Открыть резюме"))
     } catch (e: Exception) {
-        // Обработка ошибок
+        e.printStackTrace()
     }
 }

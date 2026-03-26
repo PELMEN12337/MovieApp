@@ -24,6 +24,7 @@ class ProfileRepository(private val context: Context) {
         private val AVATAR_PATH_KEY = stringPreferencesKey("avatar_path")
         private val RESUME_URL_KEY = stringPreferencesKey("resume_url")
         private val POSITION_KEY = stringPreferencesKey("position")
+        private val REMINDER_TIME_KEY = stringPreferencesKey("reminder_time")
     }
 
     val profileFlow: Flow<Profile> = context.profileDataStore.data.map { preferences ->
@@ -31,7 +32,8 @@ class ProfileRepository(private val context: Context) {
             fullName = preferences[FULL_NAME_KEY] ?: "",
             avatarPath = preferences[AVATAR_PATH_KEY] ?: "",
             resumeUrl = preferences[RESUME_URL_KEY] ?: "",
-            position = preferences[POSITION_KEY] ?: ""
+            position = preferences[POSITION_KEY] ?: "",
+            reminderTime = preferences[REMINDER_TIME_KEY] ?: ""
         )
     }
 
@@ -41,31 +43,22 @@ class ProfileRepository(private val context: Context) {
             preferences[AVATAR_PATH_KEY] = profile.avatarPath
             preferences[RESUME_URL_KEY] = profile.resumeUrl
             preferences[POSITION_KEY] = profile.position
+            preferences[REMINDER_TIME_KEY] = profile.reminderTime
         }
     }
 
-    suspend fun updateFullName(fullName: String) {
+    suspend fun updateReminderTime(time: String) {
         context.profileDataStore.edit { preferences ->
-            preferences[FULL_NAME_KEY] = fullName
+            preferences[REMINDER_TIME_KEY] = time
         }
     }
 
-    suspend fun updatePosition(position: String) {
-        context.profileDataStore.edit { preferences ->
-            preferences[POSITION_KEY] = position
-        }
+    suspend fun getReminderTime(): String {
+        return context.profileDataStore.data.map { preferences ->
+            preferences[REMINDER_TIME_KEY] ?: ""
+        }.firstOrNull() ?: ""
     }
 
-    suspend fun updateResumeUrl(url: String) {
-        context.profileDataStore.edit { preferences ->
-            preferences[RESUME_URL_KEY] = url
-        }
-    }
-
-    /**
-     * Сохраняет аватарку: копирует изображение из URI во внутреннее хранилище,
-     * возвращает путь к сохранённому файлу.
-     */
     suspend fun saveAvatarFromUri(uri: Uri): String {
         val fileName = "avatar_${System.currentTimeMillis()}.jpg"
         val file = File(context.filesDir, fileName)
@@ -77,26 +70,12 @@ class ProfileRepository(private val context: Context) {
         return file.absolutePath
     }
 
-    /**
-     * Удаляет старый файл аватарки, если он существует и не является стандартным.
-     */
-    private fun deleteOldAvatarIfNeeded(oldPath: String) {
-        if (oldPath.isNotEmpty()) {
-            val oldFile = File(oldPath)
-            if (oldFile.exists() && oldFile.parent == context.filesDir.absolutePath) {
-                oldFile.delete()
-            }
-        }
-    }
-
     suspend fun updateAvatarFromUri(uri: Uri): String {
         val oldPath = getCurrentAvatarPath()
         val newPath = saveAvatarFromUri(uri)
-        // Сохраняем новый путь в DataStore
         context.profileDataStore.edit { preferences ->
             preferences[AVATAR_PATH_KEY] = newPath
         }
-        // Удаляем старый файл, если он существует и отличается
         if (oldPath != newPath) {
             deleteOldAvatarIfNeeded(oldPath)
         }
@@ -107,5 +86,14 @@ class ProfileRepository(private val context: Context) {
         return context.profileDataStore.data.map { preferences ->
             preferences[AVATAR_PATH_KEY] ?: ""
         }.firstOrNull() ?: ""
+    }
+
+    private fun deleteOldAvatarIfNeeded(oldPath: String) {
+        if (oldPath.isNotEmpty()) {
+            val oldFile = File(oldPath)
+            if (oldFile.exists() && oldFile.parent == context.filesDir.absolutePath) {
+                oldFile.delete()
+            }
+        }
     }
 }

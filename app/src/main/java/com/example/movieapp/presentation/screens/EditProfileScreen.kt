@@ -2,9 +2,11 @@ package com.example.movieapp.presentation.screens
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -12,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +29,7 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.movieapp.presentation.EditProfileViewModel
 import com.example.movieapp.presentation.EditProfileViewModelFactory
+import com.example.movieapp.utils.ReminderScheduler
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -45,10 +49,37 @@ fun EditProfileScreen(
     val position by viewModel.position.collectAsState()
     val resumeUrl by viewModel.resumeUrl.collectAsState()
     val avatarUri by viewModel.avatarUri.collectAsState()
+    val reminderTime by viewModel.reminderTime.collectAsState()
 
     var showImageSourceDialog by remember { mutableStateOf(false) }
+    var timeError by remember { mutableStateOf<String?>(null) }
+    var showPermissionDialog by remember { mutableStateOf(false) }
 
-    // Функция создания временного файла (объявлена первой)
+    // Launcher для запроса точных будильников
+    val requestExactAlarmLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        // После возврата из настроек нужно снова нажать "Готово"
+    }
+
+    // Launcher для запроса разрешения на уведомления
+    val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            // После получения разрешения сохраняем и планируем
+            coroutineScope.launch {
+                viewModel.saveProfile()
+                val name = viewModel.fullName.value
+                val time = viewModel.reminderTime.value
+                ReminderScheduler.scheduleReminder(context, time, name)
+                navController.popBackStack()
+            }
+        } else {
+            navController.popBackStack()
+        }
+    }
+
     fun createImageFile(): File {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         return File(context.cacheDir, "JPEG_${timeStamp}_").apply {
@@ -56,7 +87,6 @@ fun EditProfileScreen(
         }
     }
 
-    // Launcher для выбора из галереи
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -67,7 +97,6 @@ fun EditProfileScreen(
         }
     }
 
-    // Launcher для фото с камеры
     var photoUri by remember { mutableStateOf<Uri?>(null) }
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -81,7 +110,6 @@ fun EditProfileScreen(
         }
     }
 
-    // Launcher для запроса разрешения на камеру
     val requestCameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -99,7 +127,6 @@ fun EditProfileScreen(
         }
     }
 
-    // Launcher для запроса разрешения на чтение хранилища
     val requestStoragePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -110,7 +137,6 @@ fun EditProfileScreen(
         }
     }
 
-    // Функция выбора источника с проверкой разрешений
     fun selectImageFromSource(source: String) {
         when (source) {
             "gallery" -> {
@@ -167,12 +193,42 @@ fun EditProfileScreen(
                     }
                 },
                 actions = {
-                    Button(onClick = {
-                        coroutineScope.launch {
-                            viewModel.saveProfile()
-                            navController.popBackStack()
+                    Button(
+                        onClick = {
+                            // Валидация времени
+                            if (reminderTime.isNotBlank() && !reminderTime.matches(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$"))) {
+                                timeError = "Неверный формат (HH:MM)"
+                                return@Button
+                            }
+                            timeError = null
+
+                            // Разрешение на уведомления (Android 13+)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                    requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    return@Button
+                                }
+                            }
+
+                            // Разрешение на точные будильники (Android 12+)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                                if (!alarmManager.canScheduleExactAlarms()) {
+                                    showPermissionDialog = true
+                                    return@Button
+                                }
+                            }
+
+                            // Сохранение и планирование
+                            coroutineScope.launch {
+                                viewModel.saveProfile()
+                                val name = viewModel.fullName.value
+                                val time = viewModel.reminderTime.value
+                                ReminderScheduler.scheduleReminder(context, time, name)
+                                navController.popBackStack()
+                            }
                         }
-                    }) {
+                    ) {
                         Text("Готово")
                     }
                 }
@@ -186,7 +242,6 @@ fun EditProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Аватарка
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,10 +284,55 @@ fun EditProfileScreen(
                 label = { Text("Ссылка на резюме (PDF)") },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            OutlinedTextField(
+                value = reminderTime,
+                onValueChange = {
+                    viewModel.updateReminderTime(it)
+                    if (it.isNotBlank() && !it.matches(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$"))) {
+                        timeError = "Неверный формат (HH:MM)"
+                    } else {
+                        timeError = null
+                    }
+                },
+                label = { Text("Время любимой пары (HH:MM)") },
+                placeholder = { Text("Например, 14:30") },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        val calendar = Calendar.getInstance()
+                        val hour = if (reminderTime.isNotBlank()) {
+                            reminderTime.split(":").getOrNull(0)?.toIntOrNull() ?: calendar.get(Calendar.HOUR_OF_DAY)
+                        } else calendar.get(Calendar.HOUR_OF_DAY)
+                        val minute = if (reminderTime.isNotBlank()) {
+                            reminderTime.split(":").getOrNull(1)?.toIntOrNull() ?: calendar.get(Calendar.MINUTE)
+                        } else calendar.get(Calendar.MINUTE)
+
+                        android.app.TimePickerDialog(
+                            context,
+                            { _, selectedHour, selectedMinute ->
+                                val formatted = String.format("%02d:%02d", selectedHour, selectedMinute)
+                                viewModel.updateReminderTime(formatted)
+                                timeError = null
+                            },
+                            hour,
+                            minute,
+                            true
+                        ).show()
+                    }) {
+                        Icon(Icons.Default.Schedule, contentDescription = "Выбрать время")
+                    }
+                },
+                isError = timeError != null,
+                supportingText = {
+                    if (timeError != null) {
+                        Text(timeError!!, color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 
-    // Диалог выбора источника фото
     if (showImageSourceDialog) {
         AlertDialog(
             onDismissRequest = { showImageSourceDialog = false },
@@ -252,6 +352,29 @@ fun EditProfileScreen(
                     showImageSourceDialog = false
                 }) {
                     Text("Камера")
+                }
+            }
+        )
+    }
+
+    if (showPermissionDialog) {
+        AlertDialog(
+            onDismissRequest = { showPermissionDialog = false },
+            title = { Text("Разрешение на точные уведомления") },
+            text = { Text("Для точного напоминания о паре нужно разрешение на точные будильники. Перейти в настройки?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                    intent.data = Uri.parse("package:${context.packageName}")
+                    requestExactAlarmLauncher.launch(intent)
+                    showPermissionDialog = false
+                }) {
+                    Text("Перейти")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionDialog = false }) {
+                    Text("Отмена")
                 }
             }
         )
