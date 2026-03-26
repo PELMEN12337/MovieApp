@@ -64,9 +64,6 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
             composable(Screen.Favorites.route) {
                 FavoritesScreen(navController)
             }
-            composable(Screen.Profile.route) {
-                ProfileScreen()
-            }
             composable(Screen.Filter.route) {
                 // Явно указываем тип ViewModel
                 val filterViewModel: FilterViewModel = viewModel(
@@ -77,6 +74,12 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
             composable(Screen.MovieDetail.route) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId")?.toIntOrNull() ?: 0
                 MovieDetailScreen(navController, movieId)
+            }
+            composable(Screen.Profile.route) {
+                ProfileScreen(navController)
+            }
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(navController)
             }
         }
     }
