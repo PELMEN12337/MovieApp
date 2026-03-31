@@ -1,4 +1,4 @@
-package com.example.movieapp.data.local
+package com.example.movieapp.core.data.local
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -50,7 +50,7 @@ class SettingsDataStore(private val context: Context) {
                 preferences[SEARCH_QUERY_KEY] = searchQuery
             }
         }
-        println("💾 Сохранены фильтры: жанр=$genre, рейтинг=$minRating, поиск=$searchQuery")
+        println("Сохранены фильтры: жанр=$genre, рейтинг=$minRating, поиск=$searchQuery")
     }
 
     suspend fun clearFilters() {
@@ -59,6 +59,6 @@ class SettingsDataStore(private val context: Context) {
             preferences.remove(MIN_RATING_KEY)
             preferences.remove(SEARCH_QUERY_KEY)
         }
-        println("🗑️ Фильтры сброшены")
+        println("Фильтры сброшены")
     }
 }

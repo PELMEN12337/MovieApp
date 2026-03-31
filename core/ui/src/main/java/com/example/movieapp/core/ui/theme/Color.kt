@@ -1,4 +1,4 @@
-package com.example.movieapp.ui.theme
+package com.example.movieapp.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

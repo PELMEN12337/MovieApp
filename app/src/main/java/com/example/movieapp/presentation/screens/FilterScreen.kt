@@ -6,12 +6,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.movieapp.presentation.FilterViewModel
-import com.example.movieapp.presentation.FilterViewModelFactory
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +84,7 @@ fun FilterScreen(
 
             // Слайдер рейтинга
             Column {
-                Text("Минимальный рейтинг: ${String.format("%.1f", minRating)}")
+                Text("Минимальный рейтинг: ${String.format(Locale.US, "%.1f", minRating)}")
                 Slider(
                     value = minRating.toFloat(),
                     onValueChange = { viewModel.updateMinRating(it.toDouble()) },

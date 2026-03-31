@@ -2,10 +2,10 @@ package com.example.movieapp.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.movieapp.data.local.SettingsDataStore
-import com.example.movieapp.data.remote.response.MovieDto
-import com.example.movieapp.data.repository.FavoriteRepository
-import com.example.movieapp.domain.repository.MovieRepository
+import com.example.movieapp.core.data.local.SettingsDataStore
+import com.example.movieapp.core.data.remote.response.MovieDto
+import com.example.movieapp.core.data.repository.FavoriteRepository
+import com.example.movieapp.core.data.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

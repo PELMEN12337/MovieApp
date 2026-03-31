@@ -14,12 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import com.example.movieapp.data.local.AppDatabase
-import com.example.movieapp.data.local.entity.FavoriteMovie
-import com.example.movieapp.data.repository.FavoriteRepository
+import com.example.movieapp.core.data.local.AppDatabase
+import com.example.movieapp.core.data.local.entity.FavoriteMovie
+import com.example.movieapp.core.data.repository.FavoriteRepository
 import com.example.movieapp.presentation.FavoritesViewModel
 import com.example.movieapp.presentation.FavoritesViewModelFactory
-import com.example.movieapp.presentation.Screen
+import com.example.movieapp.core.ui.navigation.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

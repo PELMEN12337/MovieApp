@@ -1,20 +1,20 @@
-package com.example.movieapp.presentation
+package com.example.movieapp.feature.profile.presentation
 
-import android.content.Context
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.movieapp.feature.profile.data.repository.ProfileRepository
 import com.example.movieapp.core.domain.models.Profile
-import com.example.movieapp.utils.ReminderScheduler
+import com.example.movieapp.feature.profile.data.repository.ProfileRepository
+import com.example.movieapp.feature.profile.utils.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(
-    private val repository: ProfileRepository,
-    private val context: Context
-) : ViewModel() {
+    application: Application,
+    private val repository: ProfileRepository
+) : AndroidViewModel(application) {
 
     private val _profile = MutableStateFlow(Profile("", "", "", ""))
     val profile: StateFlow<Profile> = _profile.asStateFlow()
@@ -23,7 +23,7 @@ class ProfileViewModel(
         viewModelScope.launch {
             repository.profileFlow.collect { profile ->
                 _profile.value = profile
-                ReminderScheduler.scheduleReminder(context, profile.reminderTime, profile.fullName)
+                ReminderScheduler.scheduleReminder(getApplication(), profile.reminderTime, profile.fullName)
             }
         }
     }

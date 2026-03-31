@@ -1,4 +1,4 @@
-package com.example.movieapp.domain.models
+package com.example.movieapp.core.domain.models
 
 data class Profile(
     val fullName: String,

@@ -1,1 +1,11 @@
-/build
+# Gradle build output
+build/
+*/build/
+*/*/build/
+*/*/*/build/
+.gradle/
+.idea/
+local.properties
+*.iml
+*.dex
+*.class

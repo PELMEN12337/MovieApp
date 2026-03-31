@@ -1,4 +1,4 @@
-package com.example.movieapp.presentation
+package com.example.movieapp.feature.profile.presentation
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel

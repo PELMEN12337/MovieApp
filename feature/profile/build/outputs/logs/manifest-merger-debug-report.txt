@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml:2:13-83
+INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml:2:13-83
+	package
+		INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml
+	xmlns:android
+		ADDED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml:2:23-81
+uses-sdk
+INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml reason: use-sdk injection requested
+INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml
+INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml
+	android:targetSdkVersion
+		INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml
+	android:minSdkVersion
+		INJECTED from F:\MovieApp3\feature\profile\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest17998778340755338164.xml

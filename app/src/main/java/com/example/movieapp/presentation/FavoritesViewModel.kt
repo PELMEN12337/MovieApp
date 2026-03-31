@@ -2,8 +2,8 @@ package com.example.movieapp.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.movieapp.data.local.entity.FavoriteMovie
-import com.example.movieapp.data.repository.FavoriteRepository
+import com.example.movieapp.core.data.local.entity.FavoriteMovie
+import com.example.movieapp.core.data.repository.FavoriteRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest

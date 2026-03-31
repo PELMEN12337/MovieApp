@@ -3,9 +3,10 @@ package com.example.movieapp.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.movieapp.data.remote.response.MovieDto
-import com.example.movieapp.data.repository.FavoriteRepository
-import com.example.movieapp.domain.repository.MovieRepository
+import com.example.movieapp.core.data.remote.response.MovieDto
+import com.example.movieapp.core.data.repository.MovieRepositoryImpl
+import com.example.movieapp.core.data.repository.FavoriteRepository
+import com.example.movieapp.core.data.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -66,7 +67,7 @@ class MovieDetailViewModel(
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return MovieDetailViewModel(
                         movieId = movieId,
-                        repository = com.example.movieapp.data.repository.MovieRepositoryImpl(),
+                        repository = MovieRepositoryImpl(),
                         favoriteRepository = favoriteRepository
                     ) as T
                 }

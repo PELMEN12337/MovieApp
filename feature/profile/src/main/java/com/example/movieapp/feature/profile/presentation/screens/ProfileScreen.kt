@@ -1,4 +1,4 @@
-package com.example.movieapp.presentation.screens
+package com.example.movieapp.feature.profile.presentation.screens
 
 import android.content.Context
 import android.content.Intent
@@ -12,13 +12,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.FileProvider
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
-import com.example.movieapp.feature.profile.presentation.ProfileViewModel
-import com.example.movieapp.feature.profile.presentation.ProfileViewModelFactory
 import com.example.movieapp.core.ui.navigation.Screen
+import com.example.movieapp.feature.profile.presentation.ProfileViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,9 +29,7 @@ import java.net.URL
 @Composable
 fun ProfileScreen(
     navController: NavController,
-    viewModel: ProfileViewModel = viewModel(
-        factory = ProfileViewModelFactory(LocalContext.current)
-    )
+    viewModel: ProfileViewModel
 ) {
     val profile by viewModel.profile.collectAsState()
     val context = LocalContext.current
@@ -43,7 +40,12 @@ fun ProfileScreen(
             TopAppBar(
                 title = { Text("Профиль") },
                 actions = {
-                    IconButton(onClick = { navController.navigate(Screen.EditProfile.route) }) {
+                    IconButton(onClick = {
+                        navController.navigate(Screen.EditProfile.route) {
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }) {
                         Icon(Icons.Default.Edit, contentDescription = "Редактировать")
                     }
                 }
@@ -133,7 +135,7 @@ private suspend fun downloadAndOpenResume(context: Context, url: String) {
                 }
             }
         }
-        val uri = androidx.core.content.FileProvider.getUriForFile(
+        val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
             file

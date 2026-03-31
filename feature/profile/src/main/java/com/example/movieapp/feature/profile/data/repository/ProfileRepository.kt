@@ -1,4 +1,4 @@
-package com.example.movieapp.data.repository
+package com.example.movieapp.feature.profile.data.repository
 
 import android.content.Context
 import android.net.Uri

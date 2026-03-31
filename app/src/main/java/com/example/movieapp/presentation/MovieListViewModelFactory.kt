@@ -3,10 +3,10 @@ package com.example.movieapp.presentation
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.example.movieapp.data.local.AppDatabase
-import com.example.movieapp.data.local.SettingsDataStore
-import com.example.movieapp.data.repository.FavoriteRepository
-import com.example.movieapp.data.repository.MovieRepositoryImpl
+import com.example.movieapp.core.data.local.AppDatabase
+import com.example.movieapp.core.data.local.SettingsDataStore
+import com.example.movieapp.core.data.repository.FavoriteRepository
+import com.example.movieapp.core.data.repository.MovieRepositoryImpl
 
 class MovieListViewModelFactory(
     private val context: Context,

@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
-import com.example.movieapp.data.remote.response.MovieDto
+import com.example.movieapp.core.data.remote.response.MovieDto
 import com.example.movieapp.presentation.MovieListViewModel
-import com.example.movieapp.presentation.Screen
+import com.example.movieapp.core.ui.navigation.Screen
 import com.example.movieapp.presentation.UiState
 
 @OptIn(ExperimentalMaterial3Api::class)

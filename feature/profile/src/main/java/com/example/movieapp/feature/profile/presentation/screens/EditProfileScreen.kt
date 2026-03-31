@@ -1,12 +1,11 @@
-package com.example.movieapp.presentation.screens
+package com.example.movieapp.feature.profile.presentation.screens
 
 import android.Manifest
+import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -29,7 +28,6 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.example.movieapp.feature.profile.presentation.EditProfileViewModel
 import com.example.movieapp.feature.profile.presentation.EditProfileViewModelFactory
-import com.example.movieapp.utils.ReminderScheduler
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -40,7 +38,7 @@ import java.util.*
 fun EditProfileScreen(
     navController: NavController,
     viewModel: EditProfileViewModel = viewModel(
-        factory = EditProfileViewModelFactory(LocalContext.current)
+        factory = EditProfileViewModelFactory(LocalContext.current.applicationContext as Application)
     )
 ) {
     val context = LocalContext.current
@@ -55,36 +53,9 @@ fun EditProfileScreen(
     var timeError by remember { mutableStateOf<String?>(null) }
     var showPermissionDialog by remember { mutableStateOf(false) }
 
-    // Launcher для запроса точных будильников
-    val requestExactAlarmLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { _ ->
-        // После возврата из настроек нужно снова нажать "Готово"
-    }
-
-    // Launcher для запроса разрешения на уведомления
-    val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            // После получения разрешения сохраняем и планируем
-            coroutineScope.launch {
-                viewModel.saveProfile()
-                val name = viewModel.fullName.value
-                val time = viewModel.reminderTime.value
-                ReminderScheduler.scheduleReminder(context, time, name)
-                navController.popBackStack()
-            }
-        } else {
-            navController.popBackStack()
-        }
-    }
-
     fun createImageFile(): File {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return File(context.cacheDir, "JPEG_${timeStamp}_").apply {
-            createNewFile()
-        }
+        return File(context.cacheDir, "JPEG_${timeStamp}_").apply { createNewFile() }
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -94,6 +65,16 @@ fun EditProfileScreen(
             coroutineScope.launch {
                 viewModel.saveAvatarFromUri(it)
             }
+        }
+    }
+
+    val requestStoragePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            galleryLauncher.launch("image/*")
+        } else {
+            navController.popBackStack()
         }
     }
 
@@ -127,39 +108,36 @@ fun EditProfileScreen(
         }
     }
 
-    val requestStoragePermissionLauncher = rememberLauncherForActivityResult(
+    val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            galleryLauncher.launch("image/*")
+            coroutineScope.launch {
+                viewModel.saveProfile()
+                navController.popBackStack()
+            }
         } else {
             navController.popBackStack()
         }
     }
 
+    val requestExactAlarmLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+    }
+
     fun selectImageFromSource(source: String) {
         when (source) {
             "gallery" -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    if (ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.READ_MEDIA_IMAGES
-                        ) == PackageManager.PERMISSION_GRANTED
-                    ) {
-                        galleryLauncher.launch("image/*")
-                    } else {
-                        requestStoragePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
-                    }
+                val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Manifest.permission.READ_MEDIA_IMAGES
                 } else {
-                    if (ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.READ_EXTERNAL_STORAGE
-                        ) == PackageManager.PERMISSION_GRANTED
-                    ) {
-                        galleryLauncher.launch("image/*")
-                    } else {
-                        requestStoragePermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-                    }
+                    Manifest.permission.READ_EXTERNAL_STORAGE
+                }
+                if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+                    galleryLauncher.launch("image/*")
+                } else {
+                    requestStoragePermissionLauncher.launch(permission)
                 }
             }
             "camera" -> {
@@ -195,22 +173,23 @@ fun EditProfileScreen(
                 actions = {
                     Button(
                         onClick = {
-                            // Валидация времени
                             if (reminderTime.isNotBlank() && !reminderTime.matches(Regex("^([01]?[0-9]|2[0-3]):[0-5][0-9]$"))) {
                                 timeError = "Неверный формат (HH:MM)"
                                 return@Button
                             }
                             timeError = null
 
-                            // Разрешение на уведомления (Android 13+)
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                if (ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    ) != PackageManager.PERMISSION_GRANTED
+                                ) {
                                     requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     return@Button
                                 }
                             }
 
-                            // Разрешение на точные будильники (Android 12+)
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
                                 if (!alarmManager.canScheduleExactAlarms()) {
@@ -222,9 +201,6 @@ fun EditProfileScreen(
                             // Сохранение и планирование
                             coroutineScope.launch {
                                 viewModel.saveProfile()
-                                val name = viewModel.fullName.value
-                                val time = viewModel.reminderTime.value
-                                ReminderScheduler.scheduleReminder(context, time, name)
                                 navController.popBackStack()
                             }
                         }
@@ -242,6 +218,7 @@ fun EditProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Аватарка
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -310,7 +287,7 @@ fun EditProfileScreen(
                         android.app.TimePickerDialog(
                             context,
                             { _, selectedHour, selectedMinute ->
-                                val formatted = String.format("%02d:%02d", selectedHour, selectedMinute)
+                                val formatted = String.format(Locale.US, "%02d:%02d", selectedHour, selectedMinute)
                                 viewModel.updateReminderTime(formatted)
                                 timeError = null
                             },
@@ -364,8 +341,9 @@ fun EditProfileScreen(
             text = { Text("Для точного напоминания о паре нужно разрешение на точные будильники. Перейти в настройки?") },
             confirmButton = {
                 TextButton(onClick = {
-                    val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                    intent.data = Uri.parse("package:${context.packageName}")
+                    val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:${context.packageName}")
+                    }
                     requestExactAlarmLauncher.launch(intent)
                     showPermissionDialog = false
                 }) {

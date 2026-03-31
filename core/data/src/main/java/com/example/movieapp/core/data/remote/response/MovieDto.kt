@@ -1,11 +1,11 @@
-package com.example.movieapp.data.remote.response
+package com.example.movieapp.core.data.remote.response
 
 import com.squareup.moshi.Json
 
 data class MovieDto(
     @Json(name = "id") val id: Int,
-    @Json(name = "name") val title: String?,        // может отсутствовать
-    @Json(name = "year") val year: Int?,            // может отсутствовать
+    @Json(name = "name") val title: String?,
+    @Json(name = "year") val year: Int?,
     @Json(name = "rating") val rating: RatingDto?,
     @Json(name = "poster") val poster: PosterDto?,
     @Json(name = "description") val description: String?,

@@ -11,17 +11,22 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navOptions
+import com.example.movieapp.core.ui.navigation.Screen
+import com.example.movieapp.core.ui.theme.MovieAppTheme
+import com.example.movieapp.feature.profile.presentation.EditProfileViewModel
+import com.example.movieapp.feature.profile.presentation.EditProfileViewModelFactory
+import com.example.movieapp.feature.profile.presentation.ProfileViewModel
+import com.example.movieapp.feature.profile.presentation.ProfileViewModelFactory
+import com.example.movieapp.feature.profile.presentation.screens.EditProfileScreen
+import com.example.movieapp.feature.profile.presentation.screens.ProfileScreen
 import com.example.movieapp.presentation.*
 import com.example.movieapp.presentation.screens.*
-import com.example.movieapp.ui.theme.MovieAppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,14 +34,14 @@ class MainActivity : ComponentActivity() {
         val badgeStateCache = BadgeStateCache()
         setContent {
             MovieAppTheme {
-                MovieApp(badgeStateCache)
+                MovieApp(application, badgeStateCache)
             }
         }
     }
 }
 
 @Composable
-fun MovieApp(badgeStateCache: BadgeStateCache) {
+fun MovieApp(application: android.app.Application, badgeStateCache: BadgeStateCache) {
     val navController = rememberNavController()
     val items = listOf(
         BottomNavItem(Screen.Movies.route, "Фильмы", Icons.Default.Movie),
@@ -56,7 +61,7 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
         ) {
             composable(Screen.Movies.route) {
                 val movieListViewModel: MovieListViewModel = viewModel(
-                    factory = MovieListViewModelFactory(LocalContext.current, badgeStateCache)
+                    factory = MovieListViewModelFactory(application, badgeStateCache)
                 )
                 MovieListScreen(navController, movieListViewModel)
             }
@@ -64,14 +69,17 @@ fun MovieApp(badgeStateCache: BadgeStateCache) {
                 FavoritesScreen(navController)
             }
             composable(Screen.Profile.route) {
-                ProfileScreen(navController)
+                val profileViewModel: ProfileViewModel = viewModel(
+                    factory = ProfileViewModelFactory(application)
+                )
+                ProfileScreen(navController, profileViewModel)
             }
             composable(Screen.EditProfile.route) {
                 EditProfileScreen(navController)
             }
             composable(Screen.Filter.route) {
                 val filterViewModel: FilterViewModel = viewModel(
-                    factory = FilterViewModelFactory(LocalContext.current, badgeStateCache)
+                    factory = FilterViewModelFactory(application)
                 )
                 FilterScreen(navController, filterViewModel)
             }
