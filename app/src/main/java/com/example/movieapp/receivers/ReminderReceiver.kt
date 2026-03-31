@@ -14,6 +14,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val userName = intent.getStringExtra("user_name") ?: "Пользователь"
 
+        // Создаём канал уведомлений для Android 8+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 "reminder_channel",
@@ -26,6 +27,7 @@ class ReminderReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
+        // Intent для открытия приложения
         val appIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -36,6 +38,7 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // Строим уведомление
         val notification = NotificationCompat.Builder(context, "reminder_channel")
             .setContentTitle("Напоминание")
             .setContentText("$userName, у вас сейчас пара по мобильной разработке!")
